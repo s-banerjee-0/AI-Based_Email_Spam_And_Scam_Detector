@@ -1,21 +1,22 @@
-# 🛡️ Email Spam & Scam Detector
+# 🛡️ AI-Based Email Spam & Scam Detector
 
-An AI-based email classification system that detects **Spam** and highlights **Phishing/Scam indicators** using Machine Learning and rule-based pattern matching.
+An AI-powered email classification system that detects **Spam** and highlights **Phishing/Scam indicators** using Machine Learning and rule-based pattern matching — with a clean Streamlit web interface.
 
 ---
 
 ## 📌 Problem Statement
 
-Email spam and phishing attacks are among the most prevalent cybersecurity threats, costing individuals and businesses billions of dollars annually. Manually identifying malicious emails is slow and unreliable. This project automates that process using a Machine Learning pipeline trained on thousands of real-world examples.
+Email spam and phishing attacks are among the most prevalent cybersecurity threats, costing individuals and businesses billions of dollars annually. Manually identifying malicious emails is slow and unreliable. This project automates that process using a Machine Learning pipeline trained on thousands of real-world labelled messages.
 
 ---
 
 ## 🎯 Objective
 
 Build a complete, locally-runnable system that:
-1. Classifies emails as **Ham (Safe)** or **Spam**
-2. Highlights **suspicious phishing/scam indicators** via rule-based checks
-3. Presents results through a clean **Streamlit web interface**
+
+- Classifies emails as **Ham (Safe)** or **Spam**
+- Highlights **suspicious phishing/scam indicators** via a transparent rule-based layer
+- Presents results through a clean **Streamlit web interface** with confidence scores
 
 ---
 
@@ -24,11 +25,12 @@ Build a complete, locally-runnable system that:
 | Feature | Description |
 |---|---|
 | ML Classification | TF-IDF + Logistic Regression trained on 5,572 labelled messages |
-| Scam Indicator Layer | 13 rule-based pattern checks for phishing language |
-| Confidence Score | Probability score shown for each prediction |
-| Streamlit UI | Clean, multi-page web interface |
-| Sample Emails | 10 synthetic test examples across all categories |
+| Confidence Score | Probability score displayed for every prediction |
+| Scam Indicator Layer | 13 rule-based checks for phishing/scam language patterns |
+| Multi-page Streamlit UI | Home, Detect, Sample Emails, and Model Info pages |
+| Sample Test Emails | 10 synthetic examples covering all categories |
 | Model Evaluation | Accuracy, Precision, Recall, F1-Score, Confusion Matrix |
+| Auto Dataset Download | Dataset downloaded and prepared automatically on first run |
 
 ---
 
@@ -37,11 +39,11 @@ Build a complete, locally-runnable system that:
 | Component | Technology |
 |---|---|
 | Language | Python 3.x |
-| Data handling | Pandas, NumPy |
+| Data Handling | Pandas, NumPy |
 | ML Framework | Scikit-learn |
-| Feature Extraction | TF-IDF Vectorizer |
+| Feature Extraction | TF-IDF Vectorizer (bigrams, 20k features) |
 | Classifier | Logistic Regression |
-| Text Preprocessing | Custom (regex-based, no NLTK required) |
+| Text Preprocessing | Custom regex-based (no NLTK required) |
 | Web Interface | Streamlit |
 | Visualisation | Matplotlib, Seaborn |
 
@@ -51,67 +53,76 @@ Build a complete, locally-runnable system that:
 
 **Source:** [UCI Machine Learning Repository — SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection)
 
-- **Size:** 5,572 SMS messages
-- **Labels:** `ham` (legitimate) and `spam`
-- **Automatic download:** `train_model.py` downloads and converts the dataset automatically on first run
-- **Limitation:** The dataset contains SMS messages rather than full email bodies. The model generalises reasonably to short email texts.
+- **Size:** 5,572 messages labelled `ham` (legitimate) or `spam`
+- **Download:** Handled automatically by `train_model.py` on first run
+- **Note:** The dataset contains SMS messages. The model generalises well to short email bodies.
 
 ---
 
-## 🤖 Machine Learning Methodology
-
-### Pipeline
+## 🤖 Machine Learning Pipeline
 
 ```
-Raw Text
-  → Text Cleaning (lowercase, remove URLs/HTML/numbers/punctuation)
-  → TF-IDF Vectorizer (max 20,000 features, bigrams, sublinear TF)
-  → Logistic Regression (balanced class weights, L2 regularisation)
-  → Prediction + Probability
+Raw Email Text
+    ↓
+Text Cleaning
+(lowercase · remove URLs · remove HTML · remove numbers · remove punctuation)
+    ↓
+TF-IDF Vectorizer
+(max 20,000 features · bigrams · sublinear TF scaling)
+    ↓
+Logistic Regression Classifier
+(balanced class weights · L2 regularisation)
+    ↓
+Prediction + Confidence Score
+    ↓
+Rule-Based Phishing Indicator Check (separate layer)
+    ↓
+Final Result Displayed in Streamlit
 ```
 
-### Why TF-IDF?
-TF-IDF (Term Frequency–Inverse Document Frequency) converts text to numerical vectors by weighting words that are frequent in a document but rare across all documents. This makes it excellent for capturing spam-specific vocabulary.
-
-### Why Logistic Regression?
-- Fast to train and inference
-- Probabilistic output (gives confidence scores)
-- Interpretable
-- Performs well on high-dimensional sparse text data
-- No risk of overfitting that deeper models might introduce
-
-### Rule-Based Scam Layer
-A separate pattern-matching layer checks for 13 suspicious indicators:
-- Urgency phrases ("act now", "limited time")
-- Account/password/OTP requests
-- Banking information requests
-- Suspicious URLs
-- Lottery and prize language
-- Money transfer requests (Western Union, Bitcoin, wire transfer)
-- Personal ID requests (SSN, passport number)
-
-These are clearly labelled as rule-based and do **not** affect the ML prediction.
+The TF-IDF vectorizer and classifier are bundled together in a single **sklearn Pipeline**, ensuring consistent preprocessing between training and inference.
 
 ---
 
-## 🏗️ System Architecture
+## 🔎 Scam / Phishing Indicator Layer
+
+In addition to the ML classifier, a transparent **rule-based layer** checks for 13 suspicious patterns:
+
+| Pattern | Example |
+|---|---|
+| Urgency phrases | "act now", "limited time", "expires soon" |
+| Account threats | "your account will be suspended" |
+| Credential requests | "verify your account", "enter your password" |
+| OTP / banking requests | "send your OTP", "bank account number" |
+| Suspicious URLs | any `http://` or `www.` link in the message |
+| Lottery / prize language | "you have won", "claim your prize" |
+| Money transfer requests | "Western Union", "wire transfer", "Bitcoin" |
+| Personal ID requests | "social security number", "passport number" |
+
+> These indicators are clearly labelled as rule-based and are **separate from the ML prediction**. They do not modify the model output — they are additional warnings only.
+
+---
+
+## 🏗️ Project Structure
 
 ```
 email-spam-scam-detector/
 │
 ├── data/
-│   └── dataset.csv              # Downloaded automatically
+│   └── dataset.csv              ← downloaded & converted automatically
 │
 ├── models/
-│   ├── spam_model.pkl           # Trained sklearn Pipeline
-│   └── confusion_matrix.png    # Generated after training
+│   ├── spam_model.pkl           ← trained sklearn Pipeline
+│   └── confusion_matrix.png    ← generated after training
 │
 ├── src/
-│   ├── preprocessing.py         # Text cleaning + indicator checks
-│   ├── train_model.py           # Training script
-│   └── predict.py               # Prediction API
+│   ├── preprocessing.py         ← text cleaning + indicator checks
+│   ├── train_model.py           ← training & evaluation script
+│   └── predict.py               ← prediction API used by the app
 │
-├── app.py                       # Streamlit application
+├── app.py                       ← Streamlit web application
+├── download_dataset.py          ← standalone dataset download helper
+├── test_predict.py              ← quick CLI validation
 ├── requirements.txt
 ├── README.md
 └── .gitignore
@@ -121,30 +132,21 @@ email-spam-scam-detector/
 
 ## 📊 Model Evaluation
 
-> Results obtained after actual training run. Test split: 20% (1,115 samples), SMS Spam Collection dataset.
+> Results from an actual verified training run. Test split: 20% (1,115 samples).
 
-| Metric | Actual Result |
+| Metric | Result |
 |---|---|
-| Accuracy | **98.03%** |
-| Precision (spam) | **92.05%** |
-| Recall (spam) | **93.29%** |
-| F1-Score (spam) | **92.67%** |
+| **Accuracy** | **98.03%** |
+| **Precision (spam)** | **92.05%** |
+| **Recall (spam)** | **93.29%** |
+| **F1-Score (spam)** | **92.67%** |
 
-Ham class: Precision 99%, Recall 99%, F1 99% (966 test samples)
-Spam class: Precision 92%, Recall 93%, F1 93% (149 test samples)
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| Ham | 99% | 99% | 99% | 966 |
+| Spam | 92% | 93% | 93% | 149 |
 
-*Trained on 4,457 samples, tested on 1,115. These are real numbers from a verified training run.*
-
----
-
-## 🖼️ Screenshots
-
-> Add screenshots of the running app here after setup.
-
-- `screenshots/home.png` — Home page
-- `screenshots/detect_spam.png` — Spam detection result
-- `screenshots/detect_safe.png` — Safe email result
-- `screenshots/sample_emails.png` — Sample emails page
+Trained on **4,457 samples**, tested on **1,115 samples**.
 
 ---
 
@@ -155,11 +157,11 @@ Spam class: Precision 92%, Recall 93%, F1 93% (149 test samples)
 - Python 3.9 or higher
 - pip
 
-### Step 1 — Clone / download the project
+### Step 1 — Clone the repository
 
 ```bash
-git clone <your-repo-url>
-cd email-spam-scam-detector
+git clone https://github.com/s-banerjee-0/AI-Based_Email_Spam_And_Scam_Detector.git
+cd AI-Based_Email_Spam_And_Scam_Detector
 ```
 
 ### Step 2 — Create a virtual environment (recommended)
@@ -190,103 +192,57 @@ This will:
 1. Download the SMS Spam Collection dataset automatically
 2. Clean and preprocess the data
 3. Train the Logistic Regression model
-4. Print evaluation metrics (accuracy, precision, recall, F1, confusion matrix)
+4. Print evaluation metrics to the console
 5. Save `models/spam_model.pkl` and `models/confusion_matrix.png`
 
-### Step 5 — Start the Streamlit app
+### Step 5 — Start the app
 
 ```bash
 streamlit run app.py
 ```
 
-Open your browser at `http://localhost:8501`
+Open your browser at **http://localhost:8501**
 
 ---
 
 ## 🧪 Example Predictions
 
-| Email snippet | Expected | Notes |
+| Email Snippet | Prediction | Indicators |
 |---|---|---|
-| "Hi, are we still on for lunch Friday?" | ✅ Ham | Personal email |
-| "70% OFF sale this weekend only!" | ⚠️ Spam | Promotional |
-| "You've won $500,000 — send bank details" | 🚨 Spam + Phishing | Lottery scam |
-| "Verify your account or it will be suspended" | 🚨 Spam + Phishing | Account phishing |
-| "Please find the Q3 report attached" | ✅ Ham | Business email |
+| "Hi, are we still on for lunch Friday?" | ✅ Ham | None |
+| "Please find the Q3 report attached." | ✅ Ham | None |
+| "70% OFF sale this weekend only! Shop now!" | ⚠️ Spam | None |
+| "You've won $500,000 — send bank details now" | 🚨 Spam + Phishing | Lottery language, Banking request, Urgency |
+| "Verify your account or it will be suspended" | 🚨 Spam + Phishing | Account threat, Verify account |
+| "Click here to reset your password via OTP" | 🚨 Spam + Phishing | OTP mentioned, Click-here prompt |
 
 ---
 
 ## ⚠️ Limitations
 
-1. **SMS vs Email:** Trained on SMS data — may miss long-form email patterns.
-2. **English only:** Does not handle other languages.
-3. **No metadata:** Email headers, sender reputation, and reply-to addresses are not analysed.
-4. **Rule-based false positives:** Some legitimate emails (e.g., security newsletters) may trigger indicator warnings.
-5. **Evolving threats:** Spammers continuously evolve tactics; a static model will degrade over time without retraining.
-6. **No deep semantic understanding:** The model relies on surface-level vocabulary patterns, not meaning.
+- Trained on SMS data — may not capture long-form email nuances
+- English language only
+- Does not analyse email headers, sender reputation, or reply-to addresses
+- Rule-based layer may produce false positives on legitimate security emails
+- A static model will degrade over time as spam tactics evolve — periodic retraining is recommended
 
 ---
 
 ## 🔮 Future Improvements
 
-- Train on a dedicated email dataset (Enron, SpamAssassin)
-- Add a three-class model if a labelled phishing dataset is used
-- Integrate email header analysis
-- Implement active learning for continuous model updates
+- Train on a dedicated email dataset (Enron Spam, SpamAssassin)
+- Add email header and metadata analysis
+- Implement a three-class model with a labelled phishing dataset
 - Add multi-language support
-- Deploy as a browser extension or email plugin
+- Deploy as a browser extension or email client plugin
+- Integrate active learning for continuous model improvement
 
 ---
 
-## 🎓 Viva / Project Explanation
+## 📄 License
 
-### Q1: What problem does this project solve?
-It automatically classifies incoming emails as safe or spam, and identifies suspicious phishing patterns — reducing the risk of users falling for scams.
-
-### Q2: Why is Machine Learning useful here?
-Manually writing rules for every type of spam is impossible as spam evolves constantly. ML learns statistical patterns from thousands of examples and generalises to new, unseen messages.
-
-### Q3: What is TF-IDF?
-TF-IDF stands for Term Frequency–Inverse Document Frequency. It converts text to a numerical matrix where each word gets a score based on:
-- **TF:** How often the word appears in this document
-- **IDF:** How rare it is across all documents (rare = more informative)
-
-This gives spam-specific words like "prize", "urgent", and "click" high scores in spam messages.
-
-### Q4: Why Logistic Regression?
-Logistic Regression is fast, interpretable, works well with high-dimensional sparse text data, and produces probability scores (confidence). For a binary text classification task, it's often as accurate as much more complex models.
-
-### Q5: What is classification?
-Classification is a supervised learning task where the model learns from labelled examples (ham/spam) and assigns one of those labels to new, unseen inputs.
-
-### Q6: What are Precision, Recall, and F1-Score?
-- **Precision:** Of all emails predicted as spam, what fraction was actually spam? (avoids false alarms)
-- **Recall:** Of all actual spam emails, what fraction did the model catch? (avoids missing spam)
-- **F1-Score:** The harmonic mean of precision and recall — balances both concerns.
-
-### Q7: What is a Confusion Matrix?
-A 2×2 table showing:
-- **True Positives (TP):** Spam correctly identified
-- **True Negatives (TN):** Ham correctly identified
-- **False Positives (FP):** Ham wrongly flagged as spam
-- **False Negatives (FN):** Spam that slipped through
-
-### Q8: What is the difference between Spam and Scam/Phishing?
-- **Spam:** Unsolicited bulk messages, usually promotional.
-- **Phishing/Scam:** Fraudulent messages designed to steal personal information or money by impersonating trusted entities.
-
-### Q9: What are the limitations?
-- No model is 100% accurate
-- Trained on SMS; full emails may behave differently
-- Rule-based layer can false-positive on legitimate emails
-- Does not analyse email headers or sender information
-- Cannot understand new sophisticated social-engineering tactics
+This project is open source and available under the [MIT License](LICENSE).
 
 ---
 
-## 📄 Conclusion
-
-This project demonstrates a complete, end-to-end Machine Learning pipeline for email classification — from raw dataset to a deployable web application. Using TF-IDF vectorization with Logistic Regression, the system achieves strong performance on the SMS Spam Collection benchmark. The addition of a transparent rule-based phishing indicator layer provides extra protection and explainability beyond what the ML model alone offers.
-
----
-
-*Built as a college AI/ML demonstration project. Dataset credit: UCI Machine Learning Repository.*
+*Dataset credit: [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) — SMS Spam Collection by Tiago A. Almeida and José María Gómez Hidalgo.*
